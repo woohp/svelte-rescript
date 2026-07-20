@@ -6,7 +6,7 @@ This Vite app demonstrates:
 - Svelte 5 `$state`, `$derived`, and `$props` through `SvelteRunes`
 - Typed callback props between Svelte components
 - Importing a Svelte component from an embedded ReScript script
-- Calling a separately compiled `Formatter.res` module from Svelte markup
+- Exposing a separately compiled `Formatter.res` function to Svelte markup
 - Automatic ReScript build/watch integration through `svelte-rescript/vite`
 
 From this directory:
