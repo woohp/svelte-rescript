@@ -1,21 +1,22 @@
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { watch, type FSWatcher } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import type { Plugin } from "vite";
+import type { Plugin, ViteDevServer } from "vite";
+import JSON5 from "json5";
 
 export interface ReScriptSvelteViteOptions {
-  /** Additional arguments passed to `rescript build` and `rescript watch`. */
+  /** Additional arguments passed to `rescript build`. */
   buildArgs?: string[];
   /** Hide ReScript compiler output. Defaults to false. */
   silent?: boolean;
 }
 
-/**
- * Configures Vite for embedded ReScript and owns the ReScript build/watch process.
- */
+/** Configures Vite for embedded ReScript and owns ReScript rebuilds. */
 export function rescriptSvelteVite(options: ReScriptSvelteViteOptions = {}): Plugin {
-  let child: ChildProcess | undefined;
+  let root: string;
+  let cli: string;
 
   return {
     name: "svelte-rescript",
@@ -30,28 +31,86 @@ export function rescriptSvelteVite(options: ReScriptSvelteViteOptions = {}): Plu
     },
     async configResolved(config) {
       if (config.command === "serve" && "isPreview" in config && config.isPreview) return;
-      if (existsSync(join(config.root, ".bsb.lock"))) {
-        log("An existing ReScript watcher is active; using it instead of starting another one.");
-        return;
-      }
+      root = config.root;
+      cli = resolveReScriptCli(root);
+      await runBuild(cli, root, options);
+    },
+    async configureServer(server) {
+      await configureRebuilds(server, cli, root, options);
+    },
+  };
+}
 
-      const cli = resolveReScriptCli(config.root);
-      if (config.command === "build") {
-        await runBuild(cli, config.root, options);
-      } else {
-        child = await runWatch(cli, config.root, options);
-      }
-    },
-    configureServer(server) {
-      server.httpServer?.once("close", stop);
-    },
-    closeBundle: stop,
+async function configureRebuilds(
+  server: ViteDevServer,
+  cli: string,
+  root: string,
+  options: ReScriptSvelteViteOptions,
+): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  let building = false;
+  let buildRequested = false;
+  let hadError = false;
+
+  const onFile = (file: string) => {
+    if (!isReScriptInput(file)) return;
+    clearTimeout(timer);
+    timer = setTimeout(requestBuild, 50);
   };
 
-  function stop(): void {
-    if (child && child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
-    child = undefined;
+  const requestBuild = () => {
+    buildRequested = true;
+    if (!building) void buildLoop();
+  };
+
+  const buildLoop = async () => {
+    building = true;
+    while (buildRequested) {
+      buildRequested = false;
+      try {
+        await runBuild(cli, root, options);
+        if (hadError) server.hot.send({ type: "full-reload" });
+        hadError = false;
+      } catch (error) {
+        hadError = true;
+        const message = error instanceof Error ? error.message : String(error);
+        server.hot.send({ type: "error", err: { message, stack: message } });
+      }
+    }
+    building = false;
+  };
+
+  const watchers: FSWatcher[] = [];
+  for (const directory of await sourceDirectories(root)) {
+    watchers.push(watch(directory, { recursive: true }, (_event, file) => {
+      if (file) onFile(join(directory, file.toString()));
+    }));
   }
+  watchers.push(watch(join(root, "rescript.json"), () => onFile(join(root, "rescript.json"))));
+
+  server.httpServer?.once("close", () => {
+    clearTimeout(timer);
+    for (const watcher of watchers) watcher.close();
+  });
+}
+
+async function sourceDirectories(root: string): Promise<string[]> {
+  const config = JSON5.parse<{ sources?: unknown }>(
+    await readFile(join(root, "rescript.json"), "utf8"),
+  );
+  const sources = Array.isArray(config.sources) ? config.sources : [config.sources];
+  const directories = sources.flatMap((source) => {
+    if (typeof source === "string") return [source];
+    if (source && typeof source === "object" && "dir" in source && typeof source.dir === "string") {
+      return [source.dir];
+    }
+    return [];
+  });
+  return [...new Set(directories.map((directory) => join(root, directory)))];
+}
+
+function isReScriptInput(file: string): boolean {
+  return /(?:\.resi?|[/\\]rescript\.json)$/.test(file);
 }
 
 function resolveReScriptCli(root: string): string {
@@ -69,62 +128,28 @@ async function runBuild(
   root: string,
   options: ReScriptSvelteViteOptions,
 ): Promise<void> {
-  const process = launch(cli, ["build", ...(options.buildArgs ?? [])], root, options.silent);
-  await new Promise<void>((resolve, reject) => {
-    process.once("error", reject);
-    process.once("exit", (code, signal) => {
-      if (code === 0) resolve();
-      else reject(new Error(`ReScript build failed${signal ? ` with ${signal}` : ` with exit code ${code}`}.`));
-    });
-  });
-}
-
-async function runWatch(
-  cli: string,
-  root: string,
-  options: ReScriptSvelteViteOptions,
-): Promise<ChildProcess> {
-  const process = launch(cli, ["watch", ...(options.buildArgs ?? [])], root, options.silent, true);
-  await new Promise<void>((resolve, reject) => {
-    let ready = false;
-    const onData = (chunk: Buffer | string) => {
-      if (!ready && chunk.toString().includes("Finished initial compilation")) {
-        ready = true;
-        resolve();
-      }
-    };
-    process.stdout?.on("data", onData);
-    process.stderr?.on("data", onData);
-    process.once("error", reject);
-    process.once("exit", (code, signal) => {
-      if (!ready) reject(new Error(`ReScript watcher exited before its initial build completed (${signal ?? code}).`));
-    });
-  });
-  return process;
-}
-
-function launch(
-  cli: string,
-  args: string[],
-  root: string,
-  silent = false,
-  watch = false,
-): ChildProcess {
-  const child = spawn(globalThis.process.execPath, [cli, ...args], {
+  const child = spawn(globalThis.process.execPath, [cli, "build", ...(options.buildArgs ?? [])], {
     cwd: root,
     env: { ...globalThis.process.env, FORCE_COLOR: "0" },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  let output = "";
+  const onOutput = (chunk: Buffer | string) => {
+    const text = chunk.toString();
+    output += text;
+    if (!options.silent) globalThis.process.stdout.write(`[svelte-rescript] ${text}`);
+  };
+  child.stdout?.on("data", onOutput);
+  child.stderr?.on("data", onOutput);
 
-  if (!silent) {
-    const output = (chunk: Buffer | string) => globalThis.process.stdout.write(`[svelte-rescript] ${chunk.toString()}`);
-    child.stdout?.on("data", output);
-    child.stderr?.on("data", output);
-  }
-  if (watch) child.unref();
-  return child;
-}
-
-function log(message: string): void {
-  console.log(`[svelte-rescript] ${message}`);
+  await new Promise<void>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("exit", (code, signal) => {
+      if (code === 0) resolve();
+      else {
+        const reason = signal ? `signal ${signal}` : `exit code ${code}`;
+        reject(new Error(output.trim() || `ReScript build failed with ${reason}.`));
+      }
+    });
+  });
 }

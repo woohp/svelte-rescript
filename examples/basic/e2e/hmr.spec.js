@@ -5,7 +5,6 @@ import { expect, test } from "@playwright/test";
 
 const exampleRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const probeFile = join(exampleRoot, "src", "HmrProbe.res");
-const compilerLog = join(exampleRoot, "lib", "ocaml", ".compiler.log");
 
 test("recovers HMR after a ReScript compiler error", async ({ page }) => {
   const original = await readFile(probeFile, "utf8");
@@ -14,13 +13,15 @@ test("recovers HMR after a ReScript compiler error", async ({ page }) => {
 
   try {
     await writeFile(probeFile, "let message = () => missingValue\n");
-    await expect.poll(async () => readFile(compilerLog, "utf8"), { timeout: 15_000 })
-      .toContain("missingValue");
+    await expect(page.locator("vite-error-overlay")).toBeAttached({ timeout: 15_000 });
+    // ReScript keeps the last valid JS output while the compiler error is displayed.
+    await expect(page.getByTestId("hmr-probe")).toHaveText("Watcher: ready");
 
     await writeFile(probeFile, 'let message = () => "recovered"\n');
     await expect(page.getByTestId("hmr-probe")).toHaveText("Watcher: recovered", {
       timeout: 15_000,
     });
+    await expect(page.locator("vite-error-overlay")).not.toBeAttached();
   } finally {
     await writeFile(probeFile, original);
   }

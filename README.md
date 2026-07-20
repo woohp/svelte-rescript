@@ -63,7 +63,7 @@ The preprocessor handles `lang="res"` and `lang="rescript"`. Existing JavaScript
 The companion plugin:
 
 - runs the initial ReScript build before Vite transforms components;
-- starts and stops the ReScript development watcher;
+- watches configured ReScript source directories and runs serialized incremental builds;
 - avoids Vite scanning raw ReScript as JavaScript.
 
 ```js
@@ -77,7 +77,7 @@ export default defineConfig({
 });
 ```
 
-Non-Vite integrations must run an initial `rescript build` and keep `rescript watch` running during development.
+Non-Vite integrations must run an initial `rescript build` and arrange rebuilds when `.res` or `.resi` sources change.
 
 ## Svelte runes
 
@@ -155,7 +155,7 @@ rescriptPreprocess({
 });
 
 rescriptSvelteVite({
-  buildArgs: [],               // Extra rescript build/watch arguments
+  buildArgs: [],               // Extra rescript build arguments
   silent: false,               // Hide ReScript process output
 });
 ```
