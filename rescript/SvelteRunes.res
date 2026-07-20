@@ -1,0 +1,5 @@
+@val external state: 'value => 'value = "$state"
+@val external derived: 'value => 'value = "$derived"
+@val external effect: (unit => unit) => unit = "$effect"
+@val external props: unit => 'props = "$props"
+@module("svelte") external untrack: (unit => 'value) => 'value = "untrack"

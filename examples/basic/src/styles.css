@@ -1,0 +1,83 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #202027;
+  background: #f5f2ff;
+  font-synthesis: none;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button {
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 0.75rem 1rem;
+  color: white;
+  background: #6d3df5;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #572bd2;
+}
+
+button.secondary {
+  color: #493d68;
+  background: #e8e1fa;
+}
+
+main {
+  box-sizing: border-box;
+  width: min(42rem, 100%);
+  margin: 0 auto;
+  padding: 5rem 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 8vw, 4.5rem);
+  letter-spacing: -0.06em;
+}
+
+code {
+  color: #572bd2;
+}
+
+.eyebrow {
+  color: #6d3df5;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.summary {
+  max-width: 35rem;
+  color: #625d6f;
+  line-height: 1.6;
+}
+
+.card {
+  margin-top: 2.5rem;
+  border: 1px solid #ddd4f5;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  background: white;
+  box-shadow: 0 1rem 3rem rgb(66 42 120 / 10%);
+}
+
+.count {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 750;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}

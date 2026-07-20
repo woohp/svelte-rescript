@@ -1,0 +1,9 @@
+{
+  "name": "svelte-rescript",
+  "sources": ["rescript"],
+  "package-specs": {
+    "module": "esmodule",
+    "in-source": true
+  },
+  "suffix": ".res.js"
+}

@@ -1,0 +1,45 @@
+{
+  "name": "svelte-rescript",
+  "version": "0.0.0",
+  "description": "Experimental ReScript preprocessor for Svelte",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "rescript",
+    "README.md",
+    "LICENSE",
+    "rescript.json"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build && rescript build",
+    "pretest": "rescript build",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "rescript": ">=12.3.0 <13",
+    "svelte": ">=5.0.0 <6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "rescript": "^12.3.0",
+    "svelte": "^5.56.7",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "dependencies": {
+    "acorn": "^8.17.0",
+    "json5": "^2.2.3"
+  }
+}
