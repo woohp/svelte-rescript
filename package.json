@@ -26,7 +26,8 @@
     "check": "tsc -p tsconfig.json --noEmit",
     "prepack": "npm run build && rescript build",
     "pretest": "rescript build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:pack": "node scripts/test-packed-consumer.mjs"
   },
   "peerDependencies": {
     "rescript": ">=12.3.0 <13",
