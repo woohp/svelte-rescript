@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PreprocessorGroup } from "svelte/compiler";
 import { compileScript, createCacheDir } from "./compiler.js";
-import { contentLineOffset, rewriteDiagnostic } from "./diagnostics.js";
+import { contentPosition, rewriteDiagnostic } from "./diagnostics.js";
 import { findProject, type ReScriptProject } from "./project.js";
 
 export interface ReScriptPreprocessOptions {
@@ -44,7 +44,7 @@ export function rescriptPreprocess(options: ReScriptPreprocessOptions = {}): Pre
       } catch (error) {
         compilations.delete(key);
         throw new Error(
-          rewriteDiagnostic(compilerMessage(error), cacheDir, filename, contentLineOffset(markup, content)),
+          rewriteDiagnostic(compilerMessage(error), cacheDir, filename, contentPosition(markup, content, moduleScript)),
           { cause: error },
         );
       }

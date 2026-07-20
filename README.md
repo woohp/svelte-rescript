@@ -63,14 +63,31 @@ The imported name can then be used normally as `<CounterButton />` in the compon
 
 The preprocessor handles `lang="res"` and `lang="rescript"`. Existing JavaScript and TypeScript scripts are left unchanged.
 
-## Conventions and limitations
+## Conventions
 
-- Use `SvelteRunes.state`, `derived`, `effect`, and `props` to emit Svelte 5 runes.
-- ReScript bindings are immutable. For writable state, use a mutable record passed to `state` and reference its fields in markup.
-- Bindable props are not currently supported because Svelte requires `$bindable` inside a JavaScript `$props` destructuring fallback, which ReScript does not emit.
-- All top-level ReScript exports are removed from instance scripts. A module script preserves ReScript's exports.
-- External `.res` modules must already be built by ReScript.
-- Component import directives and generated ReScript module imports are resolved relative to the `.svelte` component.
-- Compiler diagnostics are mapped to the component filename and approximate script line.
-- Namespaced ReScript projects and custom `compiler-flags` have not been validated yet.
-- There is currently no completion, formatting, or semantic ReScript language-server support inside `.svelte` files.
+Use `SvelteRunes.state`, `derived`, `effect`, and `props` to emit Svelte 5 runes.
+
+ReScript lexical bindings are immutable. For writable scalar state, use a standard `ref`:
+
+```res
+let count = SvelteRunes.state(ref(0))
+let increment = () => count := count.contents + 1
+```
+
+Reference it as `{count.contents}` in markup. Mutable records provide nicer field names for state with several values.
+
+ReScript exports every top-level binding, while a Svelte instance script normally treats them as private. Instance exports are therefore removed by default. Select a public component API explicitly:
+
+```res
+// @svelte-export focus, reset
+```
+
+Module scripts preserve all exports by default; the same directive restricts them when desired.
+
+## Current limitations
+
+- Custom-component bindable props are not supported. Prefer typed value and callback props such as `value` and `onChange`.
+- ReScript does not emit the source maps needed to map browser-generated JavaScript back into an embedded block. Compiler diagnostics are mapped to the component line and column.
+- Completion, formatting, rename, and semantic ReScript language-server features are not available inside `.svelte` files. A virtual-document editor extension is required.
+- Non-Vite integrations must arrange an initial ReScript build and watcher themselves.
+- Each changed embedded script launches `bsc`; startup performance on large component sets has not yet been benchmarked.
