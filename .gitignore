@@ -6,3 +6,5 @@ coverage/
 lib/
 rescript/*.res.js
 examples/basic/src/*.res.js
+test-results/
+playwright-report/

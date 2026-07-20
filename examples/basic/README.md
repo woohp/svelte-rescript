@@ -7,7 +7,7 @@ This Vite app demonstrates:
 - Typed callback props between Svelte components
 - Importing a Svelte component from an embedded ReScript script
 - Calling a separately compiled `Formatter.res` module from Svelte markup
-- Automatic ReScript build/watch integration through `@jihchi/vite-plugin-rescript`
+- Automatic ReScript build/watch integration through `svelte-rescript/vite`
 
 From this directory:
 
@@ -20,4 +20,11 @@ Create a production build with:
 
 ```sh
 npm run build
+```
+
+Run the browser integration test with:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
 ```

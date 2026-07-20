@@ -15,6 +15,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
     }
   },
   "scripts": {
@@ -26,13 +30,20 @@
   },
   "peerDependencies": {
     "rescript": ">=12.3.0 <13",
-    "svelte": ">=5.0.0 <6"
+    "svelte": ">=5.0.0 <6",
+    "vite": ">=7.0.0 <9"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "rescript": "^12.3.0",
     "svelte": "^5.56.7",
     "typescript": "^5.9.0",
+    "vite": "^8.1.4",
     "vitest": "^4.0.0"
   },
   "engines": {
