@@ -1,5 +1,5 @@
 <script lang="res">
-%%raw(`import CounterButton from "./CounterButton.svelte";`)
+// @svelte-component CounterButton from "./CounterButton.svelte"
 
 type counter = {mutable value: int}
 

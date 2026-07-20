@@ -31,7 +31,7 @@ Install `svelte-rescript`, `rescript`, and `svelte`, then add the package to `re
 }
 ```
 
-Run `rescript build` before Svelte so project dependency artifacts exist. During development, run the ReScript and Vite watchers together.
+For Vite, use the companion plugin below. It runs the initial ReScript build, owns the development watcher, and disables Vite's incompatible raw-script dependency scan.
 
 ```js
 // svelte.config.js
@@ -42,16 +42,24 @@ export default {
 };
 ```
 
-Vite's dependency scanner runs before Svelte preprocessing and cannot parse raw ReScript. Disable automatic dependency discovery in `vite.config.js` (specific dependencies can still be added to `optimizeDeps.include`):
-
 ```js
+// vite.config.js
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { rescriptSvelteVite } from "svelte-rescript/vite";
+import { defineConfig } from "vite";
+
 export default defineConfig({
-  plugins: [rescript(), svelte()],
-  optimizeDeps: {
-    noDiscovery: true,
-  },
+  plugins: [rescriptSvelteVite(), svelte()],
 });
 ```
+
+Import Svelte components without raw JavaScript by using a component directive inside the ReScript block:
+
+```res
+// @svelte-component CounterButton from "./CounterButton.svelte"
+```
+
+The imported name can then be used normally as `<CounterButton />` in the component markup.
 
 The preprocessor handles `lang="res"` and `lang="rescript"`. Existing JavaScript and TypeScript scripts are left unchanged.
 
@@ -62,7 +70,7 @@ The preprocessor handles `lang="res"` and `lang="rescript"`. Existing JavaScript
 - Bindable props are not currently supported because Svelte requires `$bindable` inside a JavaScript `$props` destructuring fallback, which ReScript does not emit.
 - All top-level ReScript exports are removed from instance scripts. A module script preserves ReScript's exports.
 - External `.res` modules must already be built by ReScript.
-- Raw relative imports are resolved from the `.svelte` component; generated ReScript module imports are rewritten to the component location.
+- Component import directives and generated ReScript module imports are resolved relative to the `.svelte` component.
 - Compiler diagnostics are mapped to the component filename and approximate script line.
 - Namespaced ReScript projects and custom `compiler-flags` have not been validated yet.
 - There is currently no completion, formatting, or semantic ReScript language-server support inside `.svelte` files.

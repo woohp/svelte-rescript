@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
+import { expandComponentImports } from "./component-imports.js";
 import type { ReScriptProject } from "./project.js";
 import { transformCompilerOutput } from "./transform-output.js";
 
@@ -33,7 +34,7 @@ export async function compileScript(request: CompileRequest): Promise<string> {
   const sourceFile = join(request.cacheDir, `${moduleName}.res`);
   const outputFile = join(request.cacheDir, `${moduleName}.js`);
   await mkdir(request.cacheDir, { recursive: true });
-  await writeFile(sourceFile, request.content, "utf8");
+  await writeFile(sourceFile, expandComponentImports(request.content), "utf8");
 
   const outputDirectory = relative(request.project.root, request.cacheDir) || ".";
   const args = [
