@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { expandComponentImports } from "./component-imports.js";
 import type { ReScriptProject } from "./project.js";
+import { findSvelteExports } from "./svelte-exports.js";
 import { transformCompilerOutput } from "./transform-output.js";
 
 const execFileAsync = promisify(execFile);
@@ -63,5 +64,6 @@ export async function compileScript(request: CompileRequest): Promise<string> {
     outputFile,
     request.filename,
     request.moduleScript,
+    findSvelteExports(request.content),
   );
 }

@@ -32,6 +32,19 @@ let increment = () => count.value = count.value + 1
     expect(() => compile(processed.code, { filename, generate: "client" })).not.toThrow();
   });
 
+  it("preserves only explicitly selected instance exports", async () => {
+    const source = `<script lang="res">
+// @svelte-export focus
+let focus = () => ()
+let hidden = 1
+</script>`;
+    const processed = await preprocess(source, rescriptPreprocess({ projectRoot }), { filename });
+
+    expect(processed.code).toContain("export { focus };");
+    expect(processed.code).not.toMatch(/export \{[^}]*hidden/);
+    expect(() => compile(processed.code, { filename, generate: "client" })).not.toThrow();
+  });
+
   it("preserves exports in module scripts", async () => {
     const source = `<script module lang="res">
 let answer = 42
