@@ -1,51 +1,36 @@
 # svelte-rescript
 
-Experimental Svelte 5 preprocessor for writing component scripts in ReScript.
+Use ReScript in Svelte components:
 
 ```svelte
 <script lang="res">
-type props = {name: string}
-
 let count = SvelteRunes.state(ref(0))
-let props: props = SvelteRunes.props()
 let increment = () => count := count.contents + 1
 </script>
 
-<button onclick={increment}>{props.name}: {count.contents}</button>
+<button onclick={increment}>{count.contents}</button>
 ```
 
-A runnable Vite project is available in [`examples/basic`](examples/basic).
+Experimental. Targets Svelte 5, ReScript 12.3, Node 20.11+, and Vite 7/8. Not published yet.
 
-## Status
-
-Supported versions:
-
-- Svelte 5
-- ReScript 12.3.x
-- Node.js 20.11 or newer
-- Vite 7 or 8 when using the companion plugin
-
-This remains an experimental package. Browser source maps and embedded semantic editor tooling are not available yet.
-
-## Installation
-
-Install the preprocessor and ReScript alongside the Svelte dependencies already used by the application:
+## Setup
 
 ```sh
-npm install --save-dev svelte-rescript rescript
+npm i -D svelte-rescript rescript
 ```
 
-Add the bindings package to `rescript.json`:
+Add the dependency and use in-source ESM output in `rescript.json`:
 
 ```json
 {
-  "dependencies": ["svelte-rescript"]
+  "dependencies": ["svelte-rescript"],
+  "package-specs": {
+    "module": "esmodule",
+    "in-source": true
+  },
+  "suffix": ".res.js"
 }
 ```
-
-The adapter supports standard and namespaced ReScript projects, along with `compiler-flags` and legacy `bsc-flags` from `rescript.json`.
-
-## Svelte configuration
 
 ```js
 // svelte.config.js
@@ -55,16 +40,6 @@ export default {
   preprocess: [rescriptPreprocess()],
 };
 ```
-
-The preprocessor handles `lang="res"` and `lang="rescript"`. Existing JavaScript and TypeScript scripts are left unchanged.
-
-## Vite configuration
-
-The companion plugin:
-
-- runs the initial ReScript build before Vite transforms components;
-- watches configured ReScript source directories and runs serialized incremental builds;
-- avoids Vite scanning raw ReScript as JavaScript.
 
 ```js
 // vite.config.js
@@ -77,92 +52,105 @@ export default defineConfig({
 });
 ```
 
-Non-Vite integrations must run an initial `rescript build` and arrange rebuilds when `.res` or `.resi` sources change.
+Run Vite normally. See [`examples/basic`](examples/basic) for a complete app.
 
-## Svelte runes
+## Runes
 
-`SvelteRunes` provides typed bindings for `state`, `derived`, `effect`, `props`, and `untrack`. These compile to forms recognized by the Svelte compiler.
+Available bindings: `state`, `derived`, `effect`, `props`, and `untrack`.
 
-Props should have an explicit record type:
-
-```res
-type props = {
-  title: string,
-  onSave: string => unit,
-}
-
-let props: props = SvelteRunes.props()
-```
-
-ReScript lexical bindings are immutable. For writable scalar state, use a standard `ref`:
+Use a `ref` or mutable record for writable state:
 
 ```res
 let count = SvelteRunes.state(ref(0))
 let increment = () => count := count.contents + 1
-```
 
-Reference it as `{count.contents}` in markup. Mutable records provide nicer field names for state with several values:
-
-```res
 type form = {mutable name: string, mutable saving: bool}
 let form = SvelteRunes.state({name: "", saving: false})
 ```
 
-## External ReScript modules
+Annotate props. Prefer callback props over custom-component `bind:`:
 
-Only bindings emitted by the embedded script are visible to Svelte markup. Reference an external ReScript module inside the script so ReScript emits its import:
+```res
+type props = {
+  value: int,
+  onChange: int => unit,
+}
+
+let props: props = SvelteRunes.props()
+let increment = () => props.onChange(props.value + 1)
+```
+
+## External modules
+
+Reference external `.res` modules inside the script block so ReScript emits their imports:
 
 ```res
 let formatCount = Formatter.count
 ```
 
-```svelte
-<p>{formatCount(count.contents)}</p>
-```
+Then use `{formatCount(...)}` in markup. Referencing `Formatter` only in markup does not import it.
 
-Using `{Formatter.count(...)}` only in markup does not cause ReScript to import `Formatter`.
-
-## Importing Svelte components
-
-Use a component directive inside the ReScript block:
+## Svelte component imports
 
 ```res
 // @svelte-component CounterButton from "./CounterButton.svelte"
 ```
 
-The name must be a capitalized JavaScript identifier. The default component import is resolved relative to the `.svelte` file and can be used normally in markup:
+Use `<CounterButton />` normally in markup. Names must start with a capital letter. Paths are relative to the `.svelte` file.
 
-```svelte
-<CounterButton count={count.contents} onIncrement={increment} />
-```
+## Exports
 
-## Component exports
-
-ReScript exports every top-level binding, while Svelte instance bindings are normally private. Instance exports are removed by default. Select a public component API explicitly:
+Instance bindings are private by default. Export selected component methods with:
 
 ```res
 // @svelte-export focus, reset
 ```
 
-Module scripts preserve all exports by default; adding the same directive restricts them to the selected names.
+Module scripts are supported:
+
+```svelte
+<script module lang="res">
+let answer = 42
+</script>
+```
+
+Module scripts export all top-level bindings unless `@svelte-export` restricts them.
 
 ## Options
 
 ```js
 rescriptPreprocess({
-  projectRoot: undefined,      // Override automatic rescript.json discovery
-  longLanguageName: true,     // Also process lang="rescript"
+  projectRoot: undefined,  // override rescript.json discovery
+  longLanguageName: true, // also accept lang="rescript"
 });
 
 rescriptSvelteVite({
-  buildArgs: [],               // Extra rescript build arguments
-  silent: false,               // Hide ReScript process output
+  buildArgs: [], // extra `rescript build` args
+  silent: false,
 });
 ```
 
-## Current limitations
+Namespaces, `compiler-flags`, and legacy `bsc-flags` are supported.
 
-- Custom-component bindable props are not supported. Prefer typed value and callback props such as `value` and `onChange`.
-- ReScript does not emit the source maps needed to map browser-generated JavaScript back into an embedded block. Compiler diagnostics are mapped to the component line and column.
-- Completion, formatting, rename, and semantic ReScript language-server features are not available inside `.svelte` files. A virtual-document editor extension is required.
-- Each changed embedded script launches `bsc`; startup performance on large component sets has not yet been benchmarked.
+## How it works
+
+- The Vite plugin runs the initial ReScript build and watches configured ReScript source directories.
+- The preprocessor compiles embedded scripts with project-local `bsc` and rewrites generated imports relative to the component.
+- ReScript source changes trigger serialized incremental builds. Errors appear in Vite's overlay; the last valid UI stays running.
+- Scratch files live under `node_modules/.cache/svelte-rescript`.
+
+Non-Vite integrations must run an initial `rescript build` and rebuild when `.res` or `.resi` files change.
+
+## Troubleshooting
+
+- **Dependency-scan parse error:** use `rescriptSvelteVite()` before `svelte()`.
+- **Module not found:** check `rescript.json` dependencies and run `rescript build`.
+- **Undefined value in markup:** make sure the embedded script emits/imports it; check the browser console.
+- **`.res` changes do not update:** use the Vite plugin or provide your own rebuild loop.
+
+## Limitations
+
+- No custom-component bindable props; use value and callback props.
+- No ReScript-to-browser source maps. Compiler errors still map to the `.svelte` line and column.
+- No completion, formatting, rename, or semantic ReScript LSP features inside `.svelte` files.
+- Each changed embedded script launches `bsc`; large-project startup performance is not benchmarked yet.

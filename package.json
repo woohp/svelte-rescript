@@ -1,7 +1,14 @@
 {
   "name": "svelte-rescript",
   "version": "0.0.0",
-  "description": "Experimental ReScript preprocessor for Svelte",
+  "description": "Use ReScript in Svelte components with <script lang=\"res\">",
+  "keywords": [
+    "svelte",
+    "svelte5",
+    "rescript",
+    "preprocessor",
+    "vite"
+  ],
   "type": "module",
   "license": "MIT",
   "files": [
