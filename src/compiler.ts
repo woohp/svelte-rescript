@@ -39,6 +39,7 @@ export async function compileScript(request: CompileRequest): Promise<string> {
   const outputDirectory = relative(request.project.root, request.cacheDir) || ".";
   const args = [
     request.project.bscPath,
+    ...request.project.compilerArgs,
     "-bs-package-name",
     request.project.name,
     "-bs-package-output",
@@ -47,6 +48,7 @@ export async function compileScript(request: CompileRequest): Promise<string> {
   for (const includeDir of request.project.includeDirs) {
     args.push("-I", includeDir);
   }
+  if (request.project.namespace) args.push("-bs-ns", request.project.namespace);
   args.push(sourceFile);
 
   await execFileAsync(process.execPath, args, {

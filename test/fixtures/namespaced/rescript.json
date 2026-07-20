@@ -1,0 +1,11 @@
+{
+  "name": "namespaced-fixture",
+  "namespace": true,
+  "sources": ["src"],
+  "compiler-flags": ["-open Belt"],
+  "package-specs": {
+    "module": "esmodule",
+    "in-source": true
+  },
+  "suffix": ".res.js"
+}

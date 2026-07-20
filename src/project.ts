@@ -1,5 +1,5 @@
-import { access, readFile, realpath } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { access, readdir, readFile, realpath } from "node:fs/promises";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import JSON5 from "json5";
 
@@ -8,10 +8,15 @@ export interface ReScriptProject {
   name: string;
   bscPath: string;
   includeDirs: string[];
+  compilerArgs: string[];
+  namespace?: string;
 }
 
 interface ReScriptConfig {
   name?: unknown;
+  namespace?: unknown;
+  "compiler-flags"?: unknown;
+  "bsc-flags"?: unknown;
   dependencies?: unknown;
   "bs-dependencies"?: unknown;
   "dev-dependencies"?: unknown;
@@ -46,12 +51,49 @@ export async function findProject(
     if (dependencyRoot) includeDirs.push(join(dependencyRoot, "lib", "ocaml"));
   }
 
+  const namespace = await findNamespace(root, config.namespace);
   return {
     root,
     name: config.name,
     bscPath: join(dirname(packageJson), "cli", "bsc.js"),
     includeDirs,
+    compilerArgs: compilerArgs(config),
+    ...(namespace ? { namespace } : {}),
   };
+}
+
+async function findNamespace(root: string, setting: unknown): Promise<string | undefined> {
+  if (setting !== true && typeof setting !== "string") return undefined;
+  let maps: string[];
+  try {
+    maps = (await readdir(join(root, "lib", "ocaml"))).filter((file) => extname(file) === ".mlmap");
+  } catch {
+    maps = [];
+  }
+  if (maps.length !== 1) {
+    throw new Error(
+      `Expected one namespace map in ${join(root, "lib", "ocaml")}, found ${maps.length}. Run a ReScript build first.`,
+    );
+  }
+  return basename(maps[0]!, ".mlmap");
+}
+
+function compilerArgs(config: ReScriptConfig): string[] {
+  const values = [config["compiler-flags"], config["bsc-flags"]];
+  return values.flatMap((value) =>
+    Array.isArray(value) ? value.filter(isString).flatMap(splitArguments) : [],
+  );
+}
+
+export function splitArguments(value: string): string[] {
+  const matches = value.match(/(?:[^\s"']+|"(?:\\.|[^"])*"|'(?:\\.|[^'])*')+/g) ?? [];
+  return matches.map((argument) => {
+    const quote = argument[0];
+    if ((quote === '"' || quote === "'") && argument.at(-1) === quote) {
+      return argument.slice(1, -1).replace(/\\([\\"'])/g, "$1");
+    }
+    return argument;
+  });
 }
 
 async function resolvePackageRoot(
