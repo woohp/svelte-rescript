@@ -147,6 +147,7 @@ Non-Vite integrations must run an initial `rescript build` and rebuild when `.re
 - **Module not found:** check `rescript.json` dependencies and run `rescript build`.
 - **Undefined value in markup:** make sure the embedded script emits/imports it; check the browser console.
 - **`.res` changes do not update:** use the Vite plugin or provide your own rebuild loop.
+- **Changed `rescript.json`:** restart the Vite dev server.
 
 ## Limitations
 
