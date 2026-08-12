@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { watch, type FSWatcher } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -80,18 +79,8 @@ async function configureRebuilds(
     building = false;
   };
 
-  const watchers: FSWatcher[] = [];
-  for (const directory of await sourceDirectories(root)) {
-    watchers.push(watch(directory, { recursive: true }, (_event, file) => {
-      if (file) onFile(join(directory, file.toString()));
-    }));
-  }
-  watchers.push(watch(join(root, "rescript.json"), () => onFile(join(root, "rescript.json"))));
-
-  server.httpServer?.once("close", () => {
-    clearTimeout(timer);
-    for (const watcher of watchers) watcher.close();
-  });
+  server.watcher.add([...await sourceDirectories(root), join(root, "rescript.json")]);
+  server.watcher.on("all", (_event, file) => onFile(file));
 }
 
 async function sourceDirectories(root: string): Promise<string[]> {

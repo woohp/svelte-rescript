@@ -65,14 +65,22 @@ let count = SvelteRunes.state(ref(1))
 </script>
 <Child count={count.contents} />
 `);
+  await writeFile(join(consumerDirectory, "verify-server-cleanup.mjs"), `
+import { createServer } from "vite";
+
+const server = await createServer({ logLevel: "silent", server: { middlewareMode: true } });
+await server.close();
+console.log("Middleware server cleanup passed.");
+`);
 
   run(npm, ["install", "--no-audit", "--no-fund"], consumerDirectory);
   run(npm, ["run", "build"], consumerDirectory);
-  console.log("Packed consumer build passed.");
+  run(process.execPath, ["verify-server-cleanup.mjs"], consumerDirectory, { timeout: 8_000 });
+  console.log("Packed consumer build and middleware cleanup passed.");
 } finally {
   await rm(temporaryRoot, { recursive: true, force: true });
 }
 
-function run(command, args, cwd) {
-  execFileSync(command, args, { cwd, stdio: "inherit" });
+function run(command, args, cwd, options = {}) {
+  execFileSync(command, args, { cwd, stdio: "inherit", ...options });
 }

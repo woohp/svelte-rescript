@@ -15,8 +15,7 @@ Keep commits focused and generated output untracked.
 - Project imports require in-source ESM `.res.js` output.
 - Keep compiler scratch under `<project>/node_modules/.cache/svelte-rescript`; OS temp breaks ReScript relative imports.
 - Keep Vite `optimizeDeps.noDiscovery`; its scanner sees raw ReScript before preprocessing.
-- Do not use `rescript watch`: 12.3 can delete its own `lib/watch.lock` and exit. Vite watches configured source dirs and serializes `rescript build`.
-- A `configureServer` return value is a post-hook, not cleanup. Close watchers on HTTP server `close`.
+- Do not use `rescript watch`: 12.3 can delete its own `lib/watch.lock` and exit. Reuse Vite's watcher for configured source dirs and serialize `rescript build`; independent watchers leak in middleware/Vitest mode.
 - Direct `bsc` needs project/dependency `lib/ocaml`, config flags, and `-bs-ns` from `.mlmap`.
 - Keep directives line-preserving for diagnostics:
   - `// @svelte-component Name from "./Name.svelte"`
