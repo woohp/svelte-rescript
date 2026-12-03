@@ -19,10 +19,11 @@ Experimental. Targets Svelte 5, ReScript 12.3, Node 20.11+, and Vite 7/8. Not pu
 npm i -D svelte-rescript rescript
 ```
 
-Add the dependency and use in-source ESM output in `rescript.json`:
+In `rescript.json`, add the dependency, the generated source directory, and in-source ESM output:
 
 ```json
 {
+    "sources": ["src", ".svelte-rescript"],
     "dependencies": ["svelte-rescript"],
     "package-specs": {
         "module": "esmodule",
@@ -53,6 +54,14 @@ export default defineConfig({
 ```
 
 Run Vite normally. See [`examples/basic`](examples/basic) for a complete app.
+
+## Checking
+
+```sh
+npx svelte-rescript check
+```
+
+Type-checks every `.res` file and every embedded script without starting Vite. Errors point at `.svelte` lines and columns, including errors caused by changes in other modules. Exits non-zero on errors; run it after edits.
 
 ## Runes
 
@@ -119,32 +128,25 @@ Module scripts export all top-level bindings unless `@svelte-export` restricts t
 ## Options
 
 ```js
-rescriptPreprocess({
-    projectRoot: undefined, // override rescript.json discovery
-    longLanguageName: true, // also accept lang="rescript"
-});
-
 rescriptSvelteVite({
-    buildArgs: [], // extra `rescript build` args
-    silent: false,
+    silent: false, // hide output of successful ReScript builds
 });
 ```
 
-Namespaces, `compiler-flags`, and legacy `bsc-flags` are supported.
+`lang="rescript"` works like `lang="res"`. All `rescript.json` settings apply to embedded scripts, because `rescript build` compiles them.
 
 ## How it works
 
-- The Vite plugin runs the initial ReScript build and watches configured ReScript source directories.
-- The preprocessor compiles embedded scripts with project-local `bsc` and rewrites generated imports relative to the component.
-- ReScript source changes trigger serialized incremental builds. Errors appear in Vite's overlay; the last valid UI stays running.
-- Scratch files live under `node_modules/.cache/svelte-rescript`.
+- Each embedded script is written to `.svelte-rescript/` as an ordinary ReScript module (git-ignored automatically), padded so its lines and columns match the `.svelte` file.
+- `rescript build` compiles those modules with the rest of the project. The preprocessor runs an incremental build and inlines the module's JavaScript, with imports rewritten relative to the component.
+- The Vite plugin syncs all components and builds at startup, then rebuilds when ReScript sources change. Errors appear in Vite's overlay; the last valid UI stays running.
 
-Non-Vite integrations must run an initial `rescript build` and rebuild when `.res` or `.resi` files change.
+Without Vite, the preprocessor still builds on demand; run `svelte-rescript check` for a full check.
 
 ## Troubleshooting
 
 - **Dependency-scan parse error:** use `rescriptSvelteVite()` before `svelte()`.
-- **Module not found:** check `rescript.json` dependencies and run `rescript build`.
+- **Module not found:** check `rescript.json` dependencies and run `npx svelte-rescript check`.
 - **Undefined value in markup:** make sure the embedded script emits/imports it; check the browser console.
 - **`.res` changes do not update:** use the Vite plugin or provide your own rebuild loop.
 - **Changed `rescript.json`:** restart the Vite dev server.
@@ -154,4 +156,5 @@ Non-Vite integrations must run an initial `rescript build` and rebuild when `.re
 - No custom-component bindable props; use value and callback props.
 - No ReScript-to-browser source maps. Compiler errors still map to the `.svelte` line and column.
 - No completion, formatting, rename, or semantic ReScript LSP features inside `.svelte` files.
-- Each changed embedded script launches `bsc`; large-project startup performance is not benchmarked yet.
+- Each preprocessed script runs an incremental `rescript build` (about 20 ms when nothing changed); large projects are not benchmarked yet.
+- In dev, a component is not re-preprocessed when only a module it uses changes. Type errors still appear in the overlay; ReScript constants inlined into the component update when it is next edited or reloaded.

@@ -14,11 +14,12 @@ Keep commits focused and generated output untracked.
 ## Decisions / traps
 
 - Support: Svelte 5, ReScript 12.3, Node 20.11+, Vite 7/8.
-- Project imports require in-source ESM `.res.js` output.
-- Keep compiler scratch under `<project>/node_modules/.cache/svelte-rescript`; OS temp breaks ReScript relative imports.
+- Embedded scripts compile as generated modules in `<project>/.svelte-rescript/`, a required `sources` entry, via `rescript build`. Do not call `bsc` directly or rebuild its flags.
+- Generated modules are padded so compiler locations equal `.svelte` locations. Keep that mapping the identity; future editor support depends on it.
+- ReScript skips modules whose dependencies fail and keeps their old JS. The `%%raw` marker in each generated module proves its output is current.
+- Project imports require in-source ESM output.
 - Keep Vite `optimizeDeps.noDiscovery`; its scanner sees raw ReScript before preprocessing.
-- Do not use `rescript watch`: 12.3 can delete its own `lib/watch.lock` and exit. Reuse Vite's watcher for configured source dirs and serialize `rescript build`; independent watchers leak in middleware/Vitest mode.
-- Direct `bsc` needs project/dependency `lib/ocaml`, config flags, and `-bs-ns` from `.mlmap`.
+- Do not use `rescript watch`: 12.3 can delete its own `lib/watch.lock` and exit. Reuse Vite's watcher for configured source dirs; independent watchers leak in middleware/Vitest mode. All builds go through `buildProject`, which serializes them per project.
 - Keep directives line-preserving for diagnostics:
     - `// @svelte-component Name from "./Name.svelte"`
     - `// @svelte-export name, other`

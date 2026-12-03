@@ -1,8 +1,8 @@
 {
-    "name": "namespaced-fixture",
+    "name": "fixture-app",
     "namespace": true,
-    "sources": ["src"],
-    "compiler-flags": ["-open Belt"],
+    "sources": ["src", ".svelte-rescript"],
+    "dependencies": ["svelte-rescript"],
     "package-specs": {
         "module": "esmodule",
         "in-source": true

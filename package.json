@@ -10,6 +10,9 @@
         "vite"
     ],
     "license": "MIT",
+    "bin": {
+        "svelte-rescript": "./dist/cli.js"
+    },
     "files": [
         "dist",
         "rescript",

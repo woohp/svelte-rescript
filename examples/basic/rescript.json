@@ -4,7 +4,8 @@
         {
             "dir": "src",
             "subdirs": true
-        }
+        },
+        ".svelte-rescript"
     ],
     "dependencies": ["svelte-rescript"],
     "package-specs": {

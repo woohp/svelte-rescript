@@ -1,92 +1,56 @@
-import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import type { PreprocessorGroup } from "svelte/compiler";
-import { compileScript, createCacheDir } from "./compiler.js";
-import { contentPosition, rewriteDiagnostic } from "./diagnostics.js";
-import { findProject, type ReScriptProject } from "./project.js";
+import { buildProject } from "./build.js";
+import { formatBuildOutput, writeGeneratedModule } from "./generated.js";
+import { findProject } from "./project.js";
+import { contentPosition, isModuleScript, isReScript } from "./scripts.js";
+import { findSvelteExports } from "./svelte-exports.js";
+import { transformCompilerOutput } from "./transform-output.js";
 
-export interface ReScriptPreprocessOptions {
-    /** Override automatic rescript.json discovery. */
-    projectRoot?: string;
-    /** Also process lang="rescript". Defaults to true. */
-    longLanguageName?: boolean;
-}
-
-export function rescriptPreprocess(options: ReScriptPreprocessOptions = {}): PreprocessorGroup {
-    const projects = new Map<string, Promise<ReScriptProject>>();
-    const cacheDirectories = new Map<string, Promise<string>>();
-    const compilations = new Map<string, Promise<string>>();
-
+/**
+ * Compiles `<script lang="res">` blocks. Each script becomes a generated module in the
+ * project's `.svelte-rescript` source directory and is compiled by `rescript build`.
+ */
+export function rescriptPreprocess(): PreprocessorGroup {
     return {
         name: "svelte-rescript",
         async script({ content, attributes, markup, filename }) {
-            const language = attributes.lang;
-            if (
-                language !== "res" &&
-                !(options.longLanguageName !== false && language === "rescript")
-            )
-                return;
+            if (!isReScript(attributes)) return;
             if (!filename)
                 throw new Error(
                     "svelte-rescript requires Svelte to provide the component filename.",
                 );
 
-            const project = await getProject(filename);
-            const cacheDir = await getCacheDirectory(project.root);
-            const moduleScript = attributes.module === true || attributes.context === "module";
-            const key = createHash("sha256")
-                .update(filename)
-                .update(moduleScript ? "module" : "instance")
-                .update(content)
-                .digest("hex");
-            let compilation = compilations.get(key);
-            if (!compilation) {
-                compilation = compileScript({ content, filename, moduleScript, project, cacheDir });
-                compilations.set(key, compilation);
+            const project = await findProject(dirname(filename));
+            const moduleScript = isModuleScript(attributes);
+            const generated = await writeGeneratedModule(project, filename, {
+                content,
+                moduleScript,
+                position: contentPosition(markup, content, moduleScript),
+            });
+            const build = await buildProject(project);
+            if (!build.ok && build.output.includes(generated.source)) {
+                throw new Error(formatBuildOutput(project, build.output));
             }
 
-            try {
-                const code = await compilation;
-                const { lang: _lang, ...outputAttributes } = attributes;
-                return { code, attributes: outputAttributes };
-            } catch (error) {
-                compilations.delete(key);
+            const code = await readFile(generated.output, "utf8").catch(() => "");
+            if (!code.includes(generated.marker)) {
                 throw new Error(
-                    rewriteDiagnostic(
-                        compilerMessage(error),
-                        cacheDir,
-                        filename,
-                        contentPosition(markup, content, moduleScript),
-                    ),
-                    { cause: error },
+                    `ReScript did not compile the script in ${filename}.\n${formatBuildOutput(project, build.output)}`,
                 );
             }
+            const { lang: _lang, ...outputAttributes } = attributes;
+            return {
+                code: transformCompilerOutput(
+                    code,
+                    generated.output,
+                    filename,
+                    moduleScript,
+                    findSvelteExports(content),
+                ),
+                attributes: outputAttributes,
+            };
         },
     };
-
-    function getProject(filename: string): Promise<ReScriptProject> {
-        const key = options.projectRoot ?? filename;
-        let project = projects.get(key);
-        if (!project) {
-            project = findProject(filename, options.projectRoot);
-            projects.set(key, project);
-        }
-        return project;
-    }
-
-    function getCacheDirectory(projectRoot: string): Promise<string> {
-        let cacheDirectory = cacheDirectories.get(projectRoot);
-        if (!cacheDirectory) {
-            cacheDirectory = createCacheDir(projectRoot);
-            cacheDirectories.set(projectRoot, cacheDirectory);
-        }
-        return cacheDirectory;
-    }
-}
-
-function compilerMessage(error: unknown): string {
-    if (typeof error === "object" && error !== null) {
-        const stderr = "stderr" in error ? error.stderr : undefined;
-        if (typeof stderr === "string" && stderr.trim()) return stderr.trim();
-    }
-    return error instanceof Error ? error.message : String(error);
 }

@@ -46,7 +46,7 @@ try {
         JSON.stringify(
             {
                 name: "svelte-rescript-packed-consumer",
-                sources: ["src"],
+                sources: ["src", ".svelte-rescript"],
                 dependencies: ["svelte-rescript"],
                 "package-specs": { module: "esmodule", "in-source": true },
                 suffix: ".res.js",
@@ -109,9 +109,10 @@ console.log("Middleware server cleanup passed.");
     );
 
     run(npm, ["install", "--no-audit", "--no-fund"], consumerDirectory);
+    run(npm, ["exec", "--no", "--", "svelte-rescript", "check"], consumerDirectory);
     run(npm, ["run", "build"], consumerDirectory);
     run(process.execPath, ["verify-server-cleanup.mjs"], consumerDirectory, { timeout: 8_000 });
-    console.log("Packed consumer build and middleware cleanup passed.");
+    console.log("Packed consumer check, build, and middleware cleanup passed.");
 } finally {
     await rm(temporaryRoot, { recursive: true, force: true });
 }
