@@ -59,23 +59,25 @@ function watchSources(server: ViteDevServer, project: ReScriptProject): void {
         }
     };
 
-    server.watcher.add(
-        project.sourceDirectories.filter((directory) => directory !== project.generatedDirectory),
+    // The preprocessor builds for generated modules. ReScript also copies sources into
+    // lib/, so react only to files in the configured source directories.
+    const sources = project.sourceDirectories.filter(
+        (directory) => directory !== project.generatedDirectory,
     );
-    server.watcher.add(config);
+    server.watcher.add([...sources, config]);
     server.watcher.on("all", (_event, file) => {
         if (file === config) {
             // Sources, suffix, and the generated directory may all have changed.
             server.restart().catch((error: unknown) => logger.error(String(error)));
             return;
         }
-        if (file.startsWith(project.generatedDirectory + sep)) return;
         if (file.endsWith(".svelte")) {
             // The preprocessor writes generated modules; only removals happen here.
             pruneComponent(project, file).catch((error: unknown) => logger.error(String(error)));
             return;
         }
         if (!/\.resi?$/.test(file)) return;
+        if (!sources.some((directory) => file.startsWith(directory + sep))) return;
         clearTimeout(timer);
         timer = setTimeout(() => void rebuild(), 50);
     });
