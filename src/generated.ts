@@ -67,19 +67,10 @@ export async function writeGeneratedModule(
 }
 
 /** Points generated-module locations at their components and strips colors unless kept. */
-export function formatBuildOutput(
-    project: ReScriptProject,
-    output: string,
-    keepColor = false,
-): string {
-    const generatedSource = new RegExp(
-        `${escapeRegExp(project.generatedDirectory)}[/\\\\]([A-Za-z0-9_]+\\.res)\\b`,
-        "g",
-    );
-    const mapped = output.replace(
-        generatedSource,
-        (path, file: string) => components.get(join(project.generatedDirectory, file)) ?? path,
-    );
+export function formatBuildOutput(output: string, keepColor = false): string {
+    let mapped = output;
+    for (const [source, component] of components)
+        mapped = mapped.replaceAll(source, () => component);
     return (keepColor ? mapped : stripVTControlCharacters(mapped)).trim();
 }
 
@@ -135,8 +126,4 @@ async function findComponents(directory: string): Promise<string[]> {
         else if (entry.name.endsWith(".svelte")) files.push(path);
     }
     return files;
-}
-
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

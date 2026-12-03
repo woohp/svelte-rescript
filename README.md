@@ -16,7 +16,7 @@ Experimental. Targets Svelte 5, ReScript 12.3, Node 20.11+, and Vite 7/8. Not pu
 ## Setup
 
 ```sh
-npm i -D svelte-rescript rescript
+npm i -D --allow-git=root github:woohp/svelte-rescript rescript
 ```
 
 In `rescript.json`, add the dependency, the generated source directory, and in-source ESM output:
@@ -54,6 +54,8 @@ export default defineConfig({
 ```
 
 Run Vite normally. See [`examples/basic`](examples/basic) for a complete app.
+
+`lang="rescript"` works like `lang="res"`. All `rescript.json` settings apply to embedded scripts, because `rescript build` compiles them. ReScript build output goes through Vite's logger, so Vite's `logLevel` controls it.
 
 ## Checking
 
@@ -125,31 +127,20 @@ let answer = 42
 
 Module scripts export all top-level bindings unless `@svelte-export` restricts them.
 
-## Options
-
-```js
-rescriptSvelteVite({
-    silent: false, // hide output of successful ReScript builds
-});
-```
-
-`lang="rescript"` works like `lang="res"`. All `rescript.json` settings apply to embedded scripts, because `rescript build` compiles them.
-
 ## How it works
 
 - Each embedded script is written to `.svelte-rescript/` as an ordinary ReScript module (git-ignored automatically), padded so its lines and columns match the `.svelte` file.
 - `rescript build` compiles those modules with the rest of the project. The preprocessor runs an incremental build and inlines the module's JavaScript, with imports rewritten relative to the component.
-- The Vite plugin syncs all components and builds at startup, then rebuilds when ReScript sources change. Errors appear in Vite's overlay; the last valid UI stays running.
+- The Vite plugin syncs all components and builds at startup, then rebuilds when ReScript sources change and restarts the dev server when `rescript.json` changes. Errors appear in Vite's overlay; the last valid UI stays running.
 
 Without Vite, the preprocessor still builds on demand; run `svelte-rescript check` for a full check.
 
 ## Troubleshooting
 
-- **Dependency-scan parse error:** use `rescriptSvelteVite()` before `svelte()`.
+- **Dependency-scan parse error:** add `rescriptSvelteVite()` to the Vite plugins.
 - **Module not found:** check `rescript.json` dependencies and run `npx svelte-rescript check`.
 - **Undefined value in markup:** make sure the embedded script emits/imports it; check the browser console.
 - **`.res` changes do not update:** use the Vite plugin or provide your own rebuild loop.
-- **Changed `rescript.json`:** restart the Vite dev server.
 
 ## Limitations
 

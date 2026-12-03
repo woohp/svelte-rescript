@@ -21,7 +21,7 @@ try {
     const stream = result.ok ? process.stdout : process.stderr;
     // Colors for people at a terminal; plain text for pipes, CI logs, and agents.
     const color = stream.isTTY && !process.env.NO_COLOR;
-    stream.write(`${formatBuildOutput(project, result.output, color)}\n`);
+    stream.write(`${formatBuildOutput(result.output, color)}\n`);
     process.exitCode = result.ok ? 0 : 1;
 } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

@@ -30,14 +30,14 @@ export function rescriptPreprocess(): PreprocessorGroup {
                 position: contentPosition(markup, content, moduleScript),
             });
             const build = await buildProject(project);
-            if (!build.ok && build.output.includes(generated.source)) {
-                throw new Error(formatBuildOutput(project, build.output));
-            }
-
             const code = await readFile(generated.output, "utf8").catch(() => "");
-            if (!code.includes(generated.marker)) {
+            // The marker is missing when ReScript skipped this module because a dependency failed.
+            if (
+                !code.includes(generated.marker) ||
+                (!build.ok && build.output.includes(generated.source))
+            ) {
                 throw new Error(
-                    `ReScript did not compile the script in ${filename}.\n${formatBuildOutput(project, build.output)}`,
+                    `ReScript could not compile the script in ${filename}.\n${formatBuildOutput(build.output)}`,
                 );
             }
             const { lang: _lang, ...outputAttributes } = attributes;

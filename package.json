@@ -36,15 +36,12 @@
         "check": "oxfmt --check && oxlint",
         "lint": "oxlint",
         "format": "oxfmt",
-        "prepack": "npm run build && rescript build",
-        "prepare": "npm run build && rescript build",
-        "pretest": "rescript build",
+        "prepare": "npm run build",
         "test": "vitest run",
         "test:pack": "node scripts/test-packed-consumer.mjs"
     },
     "dependencies": {
-        "acorn": "^8.17.0",
-        "json5": "^2.2.3"
+        "acorn": "^8.17.0"
     },
     "devDependencies": {
         "@types/node": "^24.0.0",

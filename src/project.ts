@@ -1,7 +1,6 @@
 import { access, readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import JSON5 from "json5";
 
 export const generatedDirectoryName = ".svelte-rescript";
 
@@ -58,7 +57,7 @@ async function findProjectRoot(start: string): Promise<string> {
 
 async function readConfig(path: string): Promise<ReScriptConfig> {
     try {
-        return JSON5.parse<ReScriptConfig>(await readFile(path, "utf8"));
+        return JSON.parse(await readFile(path, "utf8")) as ReScriptConfig;
     } catch (error) {
         throw new Error(
             `Could not parse ${path}: ${error instanceof Error ? error.message : String(error)}`,

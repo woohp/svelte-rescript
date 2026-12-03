@@ -4,8 +4,6 @@ coverage/
 *.log
 .DS_Store
 lib/
-rescript/*.res.js
-examples/basic/src/*.res.js
-test/fixtures/**/*.res.js
+*.res.js
 test-results/
 playwright-report/

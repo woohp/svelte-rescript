@@ -24,7 +24,6 @@ jobs:
             - run: npm ci
             - run: npm run check
             - run: npm test
-            - run: npm run build
             - run: npm run test:pack
 
     browser:
@@ -40,7 +39,6 @@ jobs:
                       package-lock.json
                       examples/basic/package-lock.json
             - run: npm ci
-            - run: npm run build
             - run: npm ci
               working-directory: examples/basic
             - run: npx playwright install --with-deps chromium

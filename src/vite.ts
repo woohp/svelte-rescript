@@ -4,20 +4,16 @@ import { buildProject, type BuildResult } from "./build.js";
 import { formatBuildOutput, pruneComponent, syncProject } from "./generated.js";
 import { findProject, type ReScriptProject } from "./project.js";
 
-export interface ReScriptSvelteViteOptions {
-    /** Hide output of successful ReScript builds. Errors are always shown. Defaults to false. */
-    silent?: boolean;
-}
-
 /** Configures Vite for embedded ReScript and owns ReScript rebuilds. */
-export function rescriptSvelteVite(options: ReScriptSvelteViteOptions = {}): Plugin {
+export function rescriptSvelteVite(): Plugin {
+    let isPreview = false;
     let project: ReScriptProject | undefined;
-    let logger: Logger;
 
     return {
         name: "svelte-rescript",
-        enforce: "pre",
-        config() {
+        config(_config, env) {
+            // Vite exposes this only here, not on the resolved config.
+            isPreview = env.isPreview === true;
             return {
                 optimizeDeps: {
                     // Vite scans raw Svelte scripts before preprocessing and cannot parse ReScript.
@@ -26,36 +22,34 @@ export function rescriptSvelteVite(options: ReScriptSvelteViteOptions = {}): Plu
             };
         },
         async configResolved(config) {
-            if ("isPreview" in config && config.isPreview) return;
-            logger = config.logger;
+            if (isPreview) return;
             project = await findProject(config.root);
             await syncProject(project);
             const result = await buildProject(project);
-            report(project, result, logger, options);
-            // The dev server starts anyway so the overlay can show errors until they are fixed.
-            if (!result.ok && config.command === "build")
-                throw new Error(formatBuildOutput(project, result.output));
+            // A production build stops here. The dev server starts anyway so the overlay can
+            // show errors until they are fixed.
+            if (!result.ok && config.command === "build") {
+                throw new Error(formatBuildOutput(result.output));
+            }
+            report(config.logger, result);
         },
         configureServer(server) {
-            if (project) watchSources(server, project, logger, options);
+            if (project) watchSources(server, project);
         },
     };
 }
 
-function watchSources(
-    server: ViteDevServer,
-    project: ReScriptProject,
-    logger: Logger,
-    options: ReScriptSvelteViteOptions,
-): void {
+function watchSources(server: ViteDevServer, project: ReScriptProject): void {
+    const { logger } = server.config;
+    const config = join(project.root, "rescript.json");
     let timer: NodeJS.Timeout | undefined;
     let hadError = false;
 
     const rebuild = async () => {
         try {
             const result = await buildProject(project);
-            report(project, result, logger, options);
-            if (!result.ok) throw new Error(formatBuildOutput(project, result.output));
+            report(logger, result);
+            if (!result.ok) throw new Error(formatBuildOutput(result.output));
             if (hadError) server.hot.send({ type: "full-reload" });
             hadError = false;
         } catch (error) {
@@ -68,27 +62,27 @@ function watchSources(
     server.watcher.add(
         project.sourceDirectories.filter((directory) => directory !== project.generatedDirectory),
     );
-    server.watcher.add(join(project.root, "rescript.json"));
+    server.watcher.add(config);
     server.watcher.on("all", (_event, file) => {
+        if (file === config) {
+            // Sources, suffix, and the generated directory may all have changed.
+            server.restart().catch((error: unknown) => logger.error(String(error)));
+            return;
+        }
         if (file.startsWith(project.generatedDirectory + sep)) return;
         if (file.endsWith(".svelte")) {
             // The preprocessor writes generated modules; only removals happen here.
             pruneComponent(project, file).catch((error: unknown) => logger.error(String(error)));
             return;
         }
-        if (!/(?:\.resi?|[/\\]rescript\.json)$/.test(file)) return;
+        if (!/\.resi?$/.test(file)) return;
         clearTimeout(timer);
         timer = setTimeout(() => void rebuild(), 50);
     });
 }
 
-function report(
-    project: ReScriptProject,
-    result: BuildResult,
-    logger: Logger,
-    options: ReScriptSvelteViteOptions,
-): void {
-    const output = formatBuildOutput(project, result.output);
+function report(logger: Logger, result: BuildResult): void {
+    const output = formatBuildOutput(result.output);
     if (!result.ok) logger.error(`[svelte-rescript] ${output}`);
-    else if (!options.silent && output) logger.info(`[svelte-rescript] ${output}`);
+    else if (output) logger.info(`[svelte-rescript] ${output}`);
 }

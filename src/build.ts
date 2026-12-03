@@ -8,44 +8,39 @@ export interface BuildResult {
 }
 
 interface BuildQueue {
-    running?: Promise<BuildResult> | undefined;
-    queued?: Promise<BuildResult> | undefined;
+    /** The latest scheduled build; the next one starts after it. */
+    last: Promise<unknown>;
+    /** A scheduled build that has not started yet, shared by everyone who asks for one. */
+    next: Promise<BuildResult> | undefined;
 }
 
-/** Per project root, shared by the preprocessor and the Vite plugin. */
+/** Per project root, shared by the preprocessor, the Vite plugin, and the CLI. */
 const queues = new Map<string, BuildQueue>();
 
 /**
  * Runs `rescript build`, serialized per project. A request always gets a build that starts
- * after it was made; requests made during a build share the next one.
+ * after it was made; requests made before that build starts share it.
  */
 export function buildProject(project: ReScriptProject): Promise<BuildResult> {
-    let queue = queues.get(project.root);
-    if (!queue) queues.set(project.root, (queue = {}));
-    if (queue.queued) return queue.queued;
-    if (!queue.running) return start(queue, project);
+    const queue = queues.get(project.root) ?? { last: Promise.resolve(), next: undefined };
+    queues.set(project.root, queue);
+    if (queue.next) return queue.next;
 
-    const next = queue.running
+    const build = queue.last
         .catch(() => undefined)
         .then(() => {
-            queue.queued = undefined;
-            return start(queue, project);
+            queue.next = undefined;
+            return runBuild(project);
         });
-    return (queue.queued = next);
-}
-
-function start(queue: BuildQueue, project: ReScriptProject): Promise<BuildResult> {
-    const build = runBuild(project).finally(() => {
-        if (queue.running === build) queue.running = undefined;
-    });
-    return (queue.running = build);
+    queue.last = build;
+    queue.next = build;
+    return build;
 }
 
 function runBuild(project: ReScriptProject): Promise<BuildResult> {
     return new Promise((resolve, reject) => {
         const child = spawn(process.execPath, [project.cli, "build"], {
             cwd: project.root,
-            env: { ...process.env, FORCE_COLOR: "0" },
             stdio: ["ignore", "pipe", "pipe"],
         });
         let output = "";
