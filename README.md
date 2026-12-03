@@ -23,12 +23,12 @@ Add the dependency and use in-source ESM output in `rescript.json`:
 
 ```json
 {
-  "dependencies": ["svelte-rescript"],
-  "package-specs": {
-    "module": "esmodule",
-    "in-source": true
-  },
-  "suffix": ".res.js"
+    "dependencies": ["svelte-rescript"],
+    "package-specs": {
+        "module": "esmodule",
+        "in-source": true
+    },
+    "suffix": ".res.js"
 }
 ```
 
@@ -37,7 +37,7 @@ Add the dependency and use in-source ESM output in `rescript.json`:
 import { rescriptPreprocess } from "svelte-rescript";
 
 export default {
-  preprocess: [rescriptPreprocess()],
+    preprocess: [rescriptPreprocess()],
 };
 ```
 
@@ -48,7 +48,7 @@ import { rescriptSvelteVite } from "svelte-rescript/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [rescriptSvelteVite(), svelte()],
+    plugins: [rescriptSvelteVite(), svelte()],
 });
 ```
 
@@ -120,13 +120,13 @@ Module scripts export all top-level bindings unless `@svelte-export` restricts t
 
 ```js
 rescriptPreprocess({
-  projectRoot: undefined,  // override rescript.json discovery
-  longLanguageName: true, // also accept lang="rescript"
+    projectRoot: undefined, // override rescript.json discovery
+    longLanguageName: true, // also accept lang="rescript"
 });
 
 rescriptSvelteVite({
-  buildArgs: [], // extra `rescript build` args
-  silent: false,
+    buildArgs: [], // extra `rescript build` args
+    silent: false,
 });
 ```
 

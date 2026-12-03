@@ -1,15 +1,15 @@
 {
-  "name": "svelte-rescript-basic-example",
-  "sources": [
-    {
-      "dir": "src",
-      "subdirs": true
-    }
-  ],
-  "dependencies": ["svelte-rescript"],
-  "package-specs": {
-    "module": "esmodule",
-    "in-source": true
-  },
-  "suffix": ".res.js"
+    "name": "svelte-rescript-basic-example",
+    "sources": [
+        {
+            "dir": "src",
+            "subdirs": true
+        }
+    ],
+    "dependencies": ["svelte-rescript"],
+    "package-specs": {
+        "module": "esmodule",
+        "in-source": true
+    },
+    "suffix": ".res.js"
 }

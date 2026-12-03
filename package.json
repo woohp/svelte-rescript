@@ -1,65 +1,70 @@
 {
-  "name": "svelte-rescript",
-  "version": "0.0.0",
-  "description": "Use ReScript in Svelte components with <script lang=\"res\">",
-  "keywords": [
-    "svelte",
-    "svelte5",
-    "rescript",
-    "preprocessor",
-    "vite"
-  ],
-  "type": "module",
-  "license": "MIT",
-  "files": [
-    "dist",
-    "rescript",
-    "README.md",
-    "LICENSE",
-    "rescript.json"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+    "name": "svelte-rescript",
+    "version": "0.0.0",
+    "description": "Use ReScript in Svelte components with <script lang=\"res\">",
+    "keywords": [
+        "preprocessor",
+        "rescript",
+        "svelte",
+        "svelte5",
+        "vite"
+    ],
+    "license": "MIT",
+    "files": [
+        "dist",
+        "rescript",
+        "README.md",
+        "LICENSE",
+        "rescript.json"
+    ],
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./vite": {
+            "types": "./dist/vite.d.ts",
+            "import": "./dist/vite.js"
+        }
     },
-    "./vite": {
-      "types": "./dist/vite.d.ts",
-      "import": "./dist/vite.js"
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "check": "oxfmt --check && oxlint",
+        "lint": "oxlint",
+        "format": "oxfmt",
+        "prepack": "npm run build && rescript build",
+        "prepare": "npm run build && rescript build",
+        "pretest": "rescript build",
+        "test": "vitest run",
+        "test:pack": "node scripts/test-packed-consumer.mjs"
+    },
+    "dependencies": {
+        "acorn": "^8.17.0",
+        "json5": "^2.2.3"
+    },
+    "devDependencies": {
+        "@types/node": "^24.0.0",
+        "oxfmt": "^0.81.0",
+        "oxlint": "^1.96.0",
+        "oxlint-tsgolint": "^7.0.2009",
+        "rescript": "^12.3.0",
+        "svelte": "^5.56.7",
+        "typescript": "^5.9.0",
+        "vite": "^8.1.4",
+        "vitest": "^4.0.0"
+    },
+    "peerDependencies": {
+        "rescript": ">=12.3.0 <13",
+        "svelte": ">=5.0.0 <6",
+        "vite": ">=7.0.0 <9"
+    },
+    "peerDependenciesMeta": {
+        "vite": {
+            "optional": true
+        }
+    },
+    "engines": {
+        "node": ">=20.11.0"
     }
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "check": "tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build && rescript build",
-    "prepare": "npm run build && rescript build",
-    "pretest": "rescript build",
-    "test": "vitest run",
-    "test:pack": "node scripts/test-packed-consumer.mjs"
-  },
-  "peerDependencies": {
-    "rescript": ">=12.3.0 <13",
-    "svelte": ">=5.0.0 <6",
-    "vite": ">=7.0.0 <9"
-  },
-  "peerDependenciesMeta": {
-    "vite": {
-      "optional": true
-    }
-  },
-  "devDependencies": {
-    "@types/node": "^24.0.0",
-    "rescript": "^12.3.0",
-    "svelte": "^5.56.7",
-    "typescript": "^5.9.0",
-    "vite": "^8.1.4",
-    "vitest": "^4.0.0"
-  },
-  "engines": {
-    "node": ">=20.11.0"
-  },
-  "dependencies": {
-    "acorn": "^8.17.0",
-    "json5": "^2.2.3"
-  }
 }
